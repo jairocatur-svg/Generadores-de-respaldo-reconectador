@@ -2,12 +2,12 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f5;font:15px system-ui;color:#18344c}main{margin:auto;max-width:920px;padding:14px}header{background:#14354a;color:white;padding:22px;border-radius:18px}small{display:block;color:#506878;margin:4px 0;line-height:1.5}header small{color:#8ce3cf;letter-spacing:2px}h1,h2,p{margin:6px 0 10px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border-radius:15px;margin:12px 0;padding:15px}nav,.grid{display:flex;gap:9px;flex-wrap:wrap;align-items:end}label{font-size:13px;font-weight:600;flex:1;min-width:120px;display:block}input,button,select,textarea{border:1px solid #c5d4dc;border-radius:9px;padding:11px;font:16px system-ui;color:inherit;background:white;width:100%;margin-top:5px;min-width:0}button{width:auto;background:#00756a;color:white;font-weight:600;cursor:pointer;border:none}button.alt{background:#e1efef;color:#185356}input[type=checkbox]{width:21px;height:21px;accent-color:#b44328;vertical-align:middle;margin:0 9px 0 0}article{border-top:1px solid #dae5ea;padding:10px}article label{font-size:16px;padding:4px}article small{margin-left:34px}.marked{background:#fff2e9}aside{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}aside div{background:#e8f3f3;padding:9px;border-radius:9px;font-size:12px}strong{display:block;font-size:24px;color:#006558}.alert{background:#fff1d9;color:#894119;padding:10px;border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:bold}#list{max-height:45vh;overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;white-space:nowrap}#panel{overflow:auto}#result{color:#006558;font-weight:bold}button:disabled{opacity:.45}textarea{height:160px} @media(max-width:550px){aside{grid-template-columns:1fr 1fr}main{padding:8px}section{padding:12px}button{font-size:14px}}
 </style>
-<main><header><small>OPERACIONES MINA · SDD</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
+<main><header><small>GAS · V3 · HORAS DE DETENCIÓN</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
 <section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Destino de descarga<select id=site></select></label></section>
 <section><h2 id=target></h2><small id=partial></small>
 <label>Descargas observadas · opcional<input id=count type=number min=0 step=1 placeholder="Ingresa el conteo o marca solo las excepciones"></label>
 <aside id=stats></aside><div id=gap></div><small id=flow></small><p id=loss></p>
-<h2>Marca solo los pozos sin descarga</h2><small>Si aún no conoces la causa, deja «Se revisará». El pozo quedará pendiente de chequeo en terreno.</small><input id=find placeholder="Buscar pozo o reconectador"><div id=list></div>
+<div id="checks"><h2>Horas de detención y pérdida en m³</h2><div id="selected"></div><h2>Marca solo los pozos sin descarga</h2><small>Si aún no conoces la causa, deja «Se revisará». El pozo quedará pendiente de chequeo en terreno.</small><input id=find placeholder="Buscar pozo o reconectador"><div id=list></div></div>
 <label>Observación de terreno<input id=note placeholder="Opcional"></label>
 <p><label><input type=checkbox id=ok>Confirmo que revisé el destino y el resultado indicado.</label></p>
 <small>Sin conteo manual, confirmas que todos los pozos no marcados descargan. Usa el conteo solo si cada descarga corresponde a un pozo.</small>
@@ -100,8 +100,8 @@ function choose(){
 }
 function label(r){let [net,type,src,tta]=E[key(r[0])]||['','Sin dato','','—'];return [net||'',type==='Red'?'Red':type==='Sin dato'?'Sin dato':'Con generador · '+type,tta==='—'?'':'TTA '+tta,/validar/i.test(src)?'Validar red o respaldo':''].filter(Boolean).join(' · ')}
 function draw(){
- $('list').innerHTML=rows.map((r,i)=>{let a=marks[i],t=label(r);if(!key(r[0]+t).includes(key($('find').value)))return '';
- return '<article class="'+(a?'marked':'')+'"><label><input type=checkbox data-i="'+i+'" '+(a?'checked':'')+'>'+esc(r[0])+' · '+fmt(r[3])+' m³/h</label><small>'+esc(t)+' · '+fmt(r[5])+' t LCE/d'+(r[4]<24?' · '+fmt(r[4])+' h/día':'')+'</small>'+(a?'<select aria-label="Motivo" data-i="'+i+'">'+reasons.map(v=>'<option '+(v===a?'selected':'')+'>'+(v===reasons[0]?'Se revisará · Pendiente de chequeo':v)+'</option>').join('')+'</select>'+fields(i):'')+'</article>'}).join('')||'Sin coincidencias'
+ let cards=[];$('list').innerHTML=rows.map((r,i)=>{let a=marks[i],t=label(r);if(!a&&!key(r[0]+t).includes(key($('find').value)))return '';
+ let card='<article id="card'+i+'" class="'+(a?'marked':'')+'"><label><input type=checkbox data-i="'+i+'" '+(a?'checked':'')+'>'+esc(r[0])+' · '+fmt(r[3])+' m³/h</label><small>'+esc(t)+' · '+fmt(r[5])+' t LCE/d'+(r[4]<24?' · '+fmt(r[4])+' h/día':'')+'</small>'+(a?'<select aria-label="Motivo" data-i="'+i+'">'+reasons.map(v=>'<option '+(v===a?'selected':'')+'>'+(v===reasons[0]?'Se revisará · Pendiente de chequeo':v)+'</option>').join('')+'</select>'+fields(i):'')+'</article>';if(a){cards.push(card);return ''}return card}).join('')||'No hay más coincidencias';$('selected').innerHTML=cards.join('')||'<p class="alert">Marca un pozo abajo. Aquí podrás ingresar el caudal previo y las horas de detención.</p>'
 }
 function calc(n,c,m){
  let obs=c===''?n-m:Number(c),missing=n-obs,unknown=missing-m;
@@ -109,14 +109,14 @@ function calc(n,c,m){
 }
 function fields(i){
 const o=stops[i]||{};
-return '<div class="grid"><label>Q previo (m³/h)<input type=text inputmode=decimal data-field="rate" data-i="'+i+'" value="'+esc(o.rate??rows[i][3])+'"></label><label>Detención (h)<input type=text inputmode=decimal data-field="hours" data-i="'+i+'" placeholder="Ej. 5 o 1,5" value="'+esc(o.hours??'')+'"></label></div><p id="vol'+i+'">'+line(item(i))+'</p>'
+return '<div class="grid"><label>Caudal previo (m³/h)<input type=text inputmode=decimal data-field="rate" data-i="'+i+'" value="'+esc(o.rate??rows[i][3])+'"></label><label>Horas de detención (h)<input type=text inputmode=decimal data-field="hours" data-i="'+i+'" placeholder="Ej. 5 o 1,5" value="'+esc(o.hours??'')+'"></label></div><p id="vol'+i+'">'+line(item(i))+'</p>'
 }
 function num(v){let t=String(v).trim();return /^\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):NaN}
 function item(i){let o=stops[i]||{};return {id:rows[i][0],q:rows[i][3],reason:marks[i],rate:num(o.rate??rows[i][3]),hours:o.hours==null||o.hours.trim()===''?null:num(o.hours)}}
 function validStop(b){return (b.rate==null||Number.isFinite(b.rate)&&b.rate>0)&&(b.hours==null||Number.isFinite(b.hours)&&b.hours>=0&&b.hours<=24)}
 function line(b){let q=b.rate??b.q;return !validStop(b)?'Revisa el caudal y las horas (0 a 24).':fmt(q)+' m³/h'+(b.hours==null?' · Duración pendiente':' × '+fmt(b.hours)+' h = '+fmt(q*b.hours)+' m³')}
 function loss(arr,unknown=0){let known=arr.filter(b=>validStop(b)&&b.hours!=null),pending=arr.length-known.length+unknown;return (known.length||!pending?fmt(known.reduce((n,b)=>n+(b.rate??b.q)*b.hours,0))+' m³':'Sin calcular')+(pending?' · '+pending+' sin calcular':'')}
-$('list').oninput=e=>{let t=e.target,f=t.dataset.field,i=t.dataset.i;if(!f)return;(stops[i]??={})[f]=t.value;$('vol'+i).textContent=line(item(i));refresh()};
+$('checks').oninput=e=>{let t=e.target,f=t.dataset.field,i=t.dataset.i;if(!f)return;(stops[i]??={})[f]=t.value;$('vol'+i).textContent=line(item(i));refresh()};
 function refresh(clear=true,checked=false){
  $('ok').checked=checked;$('report').hidden=true;if(clear)$('result').textContent='';
  let ids=Object.keys(marks),pending=!ids.length&&$('count').value===''&&!$('ok').checked,a=calc(rows.length,$('count').value,ids.length);
@@ -126,7 +126,7 @@ function refresh(clear=true,checked=false){
  $('gap').textContent=!a.valid?'El conteo y las marcas no cuadran. Revisa ambos antes de confirmar.':a.unknown?'Faltan identificar '+a.unknown+' de '+a.missing+' sin descarga.':'Identificados sin descarga: '+ids.length;
  $('flow').textContent='¹ Estimación hasta confirmar. Q de referencia de los marcados: '+fmt(ids.reduce((s,i)=>s+rows[i][3],0))+' m³/h. '+ids.map(i=>rows[i][0]).join(', ')
 }
-$('list').onchange=e=>{let t=e.target,i=t.dataset.i;if(t.dataset.field)return;if(t.type==='checkbox'){if(t.checked)marks[i]=reasons[0];else {delete marks[i];delete stops[i]}draw()}else marks[i]=t.value;refresh()};
+$('checks').onchange=e=>{let t=e.target,i=t.dataset.i;if(t.dataset.field)return;if(t.type==='checkbox'){if(t.checked)marks[i]=reasons[0];else {delete marks[i];delete stops[i]}draw();if(t.checked)requestAnimationFrame(()=>$(`card${i}`)?.scrollIntoView({block:"center"}))}else marks[i]=t.value;refresh()};
 function report(x){return ['*Chequeo de descarga · '+x.site+'*',x.day+' · '+x.turn+' · '+x.op,'Registro: '+new Date(x.time).toLocaleString('es-CL',{timeZone:'America/Santiago'}),x.mode,'Programados: '+x.n,'Descargando: '+x.obs,'Pendientes de chequeo: '+x.bad.filter(waiting).length,'Sin descarga: '+(x.n-x.obs),'Sin identificar: '+(x.n-x.obs-x.bad.length),'Q de programa de los pozos identificados: '+fmt(x.bad.reduce((s,b)=>s+b.q,0))+' m³/h','Volumen estimado sin descarga: '+loss(x.bad,x.n-x.obs-x.bad.length),...x.bad.map(b=>b.id+' · '+line(b)+' · '+(waiting(b)?reasons[0]:b.reason)),x.note].filter(Boolean).join('\n')}
 $('resume').onclick=()=>{
  const old=historyLog.findLast(x=>x.site===$('site').value);if(!old||!confirm('¿Recuperar el último chequeo de este destino y reemplazar las marcas sin guardar?'))return;
