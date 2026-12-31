@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f5;font:15px system-ui;color:#18344c}main{margin:auto;max-width:920px;padding:14px}header{background:#14354a;color:white;padding:22px;border-radius:18px}small{display:block;color:#506878;margin:4px 0;line-height:1.5}header small{color:#8ce3cf;letter-spacing:2px}h1,h2,p{margin:6px 0 10px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border-radius:15px;margin:12px 0;padding:15px}nav,.grid{display:flex;gap:9px;flex-wrap:wrap;align-items:end}label{font-size:13px;font-weight:600;flex:1;min-width:120px;display:block}input,button,select,textarea{border:1px solid #c5d4dc;border-radius:9px;padding:11px;font:16px system-ui;color:inherit;background:white;width:100%;margin-top:5px;min-width:0}button{width:auto;background:#00756a;color:white;font-weight:600;cursor:pointer;border:none}button.alt{background:#e1efef;color:#185356}input[type=checkbox]{width:21px;height:21px;accent-color:#b44328;vertical-align:middle;margin:0 9px 0 0}article{border-top:1px solid #dae5ea;padding:10px}article label{font-size:16px;padding:4px}article small{margin-left:34px}.marked{background:#fff2e9}aside{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}aside div{background:#e8f3f3;padding:9px;border-radius:9px;font-size:12px}strong{display:block;font-size:24px;color:#006558}.alert{background:#fff1d9;color:#894119;padding:10px;border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:bold}#list{max-height:45vh;overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;white-space:nowrap}#panel{overflow:auto}#result{color:#006558;font-weight:bold}button:disabled{opacity:.45}textarea{height:160px} @media(max-width:550px){aside{grid-template-columns:1fr 1fr}main{padding:8px}section{padding:12px}button{font-size:14px}}
 </style>
-<main><header><small>GAS · V12 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
+<main><header><small>GAS · V13 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
 <section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Destino de descarga<select id=site></select></label><div id=directBox hidden><label><input id=onlyDirect type=checkbox> Solo pozos directos</label></div></section>
 <section><h2 id=target></h2><p id=breakdown style="white-space:pre-line;line-height:1.6"></p><small id=partial></small>
 <div style="margin:14px 0;padding:13px;background:#eef7f6;border-radius:12px">
@@ -13,8 +13,8 @@
 <small>Q programa inicial → Q operativo (m³/h). Incluye cambios anteriores que siguen en Resumen. La meta usa Proyectado de Resumen. Los ajustes no se suman de nuevo.</small></div>
 <label>Descargas observadas · opcional<input id=count type=number min=0 step=1 placeholder="Ingresa el conteo o marca solo las excepciones"></label>
 <section style="border:1px solid #bad6d7;background:#f5fafb"><h2>Balance de descarga</h2><small>Por destino · 24 h hasta las 18:30 · Ingresa solo las horas detenidas dentro de ese período.</small>
-<div class=grid><label>Programa original (m³)<output style="display:block;font-size:21px;padding:10px 0" id=program></output></label><label>Meta vigente (m³)<input id=goal inputmode=decimal placeholder="Automática"></label><label>Hora del chequeo<input id=cut type=time></label><label>Acumulado real PI Vision (m³)<input inputmode=decimal id=projection placeholder="Ej. 4350,4"></label></div>
-<p id=goalInfo role=status></p><small>Acumulado desde las 18:30 anteriores, sin separador de miles. La fecha seleccionada corresponde al cierre. Las 18:30 indican el cierre del ciclo.</small><div id=balance></div><div id=due role=status style="padding:14px;border-radius:10px;font-weight:700"></div>
+<div class=grid><label>Programa semanal del día (m³)<output style="display:block;font-size:21px;padding:10px 0" id=program></output></label><label>Meta diaria de proyección (m³)<input id=goal style="min-width:0;color:#17394a;font-weight:bold" inputmode=decimal placeholder="Automática"></label><label>Hora del chequeo<input id=cut type=time></label><label>Acumulado real PI Vision (m³)<input inputmode=decimal id=projection placeholder="Ej. 4350,4"></label></div>
+<p id=goalInfo role=status style="padding:12px;border-radius:10px"></p><small>Acumulado desde las 18:30 anteriores, sin separador de miles. La fecha seleccionada corresponde al cierre. Las 18:30 indican el cierre del ciclo.</small><div id=balance></div><div id=due role=status style="padding:14px;border-radius:10px;font-weight:700"></div>
 <small>Solo se justifican pozos con causa identificada y horas registradas. El programa se distribuye uniformemente. El promedio usa las horas transcurridas.</small></section><aside id=stats></aside><div id=gap></div><small id=flow></small><p id=loss></p>
 <div id="checks"><h2>Horas de detención y pérdida en m³</h2><div id="selected"></div><h2>Marca solo los pozos sin descarga</h2><small>Si aún no conoces la causa, deja «Se revisará». El pozo quedará pendiente de chequeo en terreno.</small><input id=find placeholder="Buscar pozo o reconectador"><div id=list></div></div>
 <label>Observación de terreno<input id=note placeholder="Opcional"></label>
@@ -255,7 +255,7 @@ $('checks').oninput=e=>{let t=e.target,f=t.dataset.field,i=t.dataset.i;if(!f)ret
 function projection(){let t=String($('projection').value).trim();return t===''?null:num(t)}
 function originalVolume(){return rows.reduce((s,r)=>s+r[6],0)}
 function goalFor(name,volume,m,mode){
- if(!m)return {value:volume,source:'Programa semanal'};
+ if(!m)return {value:volume,source:'Programa semanal',warning:'Sin ajustes cargados para esta fecha y turno. Pulsa Cargar ajustes o ingresa la meta diaria de PI Vision.'};
  const alias=mode==='final'&&name==='PDA-8 B'?'TK-PDA8':name==='TK-1054'?'TK-W-CX-1054':name;
  const calcVol=mode==='nw'?rows.filter(r=>pathFor(r).includes(tank)).reduce((n,r)=>n+r[6],0):0;
  const matches=(m.targets||[]).filter(t=>{
@@ -270,11 +270,13 @@ function goalFor(name,volume,m,mode){
 let autoGoal;
 function resetGoal(){
  autoGoal=goalFor(siteName(),originalVolume(),monitoring,scope());
- $('goal').value='';$('goal').placeholder=autoGoal.value.toLocaleString('es-CL',{useGrouping:false,maximumFractionDigits:3})
+ autoGoal.display=autoGoal.source==='Programa semanal'?'':autoGoal.value.toLocaleString('es-CL',{useGrouping:false,maximumFractionDigits:3});
+ $('goal').value=autoGoal.display;$('goal').placeholder=autoGoal.display||'Sin cargar'
 }
-function manualGoal(){return $('goal').value.trim()!==''}
+function manualGoal(){return $('goal').value.trim()!==''&&$('goal').value.trim()!==autoGoal.display}
 function program(){return manualGoal()?num($('goal').value):autoGoal.value}
 $('goal').oninput=()=>refresh();
+$('goal').onblur=()=>{if(!$('goal').value.trim())$('goal').value=autoGoal.display};
 const pair=(n,h=24)=>fmt(n)+' m³ · '+fmt(n/h)+' m³/h';
 function elapsed(t){
  if(typeof t!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return null;
@@ -293,7 +295,7 @@ function summaryLines(x,compact=false){
  let b=balance(x);
  if('actual' in x){
  let {h,expected,j,gap}=b,a=x.actual;
- return ['*'+b.headline+'*',b.warning,(x.goalSource?'Meta diaria ('+x.goalSource+'): ':'Programa diario: ')+fmt(x.program)+' m³',
+ return ['*'+b.headline+'*',b.warning,(x.goalSource==='Programa semanal'?'⚠ Balance provisional · Programa semanal: ':x.goalSource?'Meta diaria de proyección ('+x.goalSource+'): ':'Programa diario: ')+fmt(x.program)+' m³',
  h?'Chequeo: '+x.cut+(x.cut>'18:30'?' (día anterior)':'')+' · Cierre 18:30':'Hora pendiente',
  ...compact?[]:[h?'Transcurridas: '+fmt(h)+' h · Restantes: '+fmt(24-h)+' h':'',
  h?'Esperado a la hora: '+fmt(expected)+' m³':'',
@@ -308,11 +310,13 @@ function summaryLines(x,compact=false){
 function renderBalance(){
  const p=projection(),bad=Object.keys(marks).map(item),cut=$('cut').value,x={bad,program:program(),actual:p,cut},b=balance(x);
  $('program').textContent=fmt(originalVolume());
- $('goalInfo').textContent=manualGoal()?'Meta manual. Borra el valor para volver a la meta automática.':autoGoal.source+' · '+fmt(autoGoal.value)+' m³. '+(autoGoal.warning||'');
+ const provisional=!manualGoal()&&autoGoal.source==='Programa semanal';
+ $('goalInfo').style.background=provisional?'#ffedc6':'#d9f4eb';
+ $('goalInfo').textContent=provisional?'⚠ Balance provisional con programa semanal · '+fmt(x.program)+' m³. '+autoGoal.warning:manualGoal()?'Meta manual. Borra el valor para volver al cálculo automático.':'Meta de Resumen · Proyectado: '+fmt(x.program)+' m³. Ajuste neto: '+fmt(x.program-originalVolume())+' m³. '+(autoGoal.warning||'');
  const error=!(x.program>0&&Number.isFinite(x.program))?'Ingresa una meta válida mayor que cero.':p!==null&&!Number.isFinite(p)?'Revisa el acumulado en m³.':!b.h?'Ingresa la hora del chequeo.':bad.some(r=>r.hours>b.h+1e-8)?'Las horas detenidas no pueden superar el tiempo transcurrido.':'';
  $('balance').innerHTML=error?'':summaryLines(x).slice(3).filter(t=>t.trim()).map(t=>'<p>'+esc(t)+'</p>').join('');
  $('due').style.background=error||b.left>=0.005?'#ffe2dd':b.left==null||b.warning?'#ffedc6':'#cdf4e3';
- $('due').textContent=error||b.headline+' '+b.warning;
+ $('due').textContent=error||(provisional?'PROVISIONAL · ':'')+b.headline+' '+b.warning;
  return !error
 }
 function refresh(clear=true,checked=false){
@@ -329,7 +333,7 @@ function report(x){if(x.scope==='final'&&groups[x.site]?.length===x.n)x={...x,ro
 $('resume').onclick=()=>{
  const old=historyLog.findLast(x=>x.site===siteName()&&x.n===rows.length);if(!old||!confirm('¿Recuperar el último chequeo de este destino y reemplazar las marcas sin guardar?'))return;
  marks={};stops={};for(let b of old.bad){let i=rows.findIndex(r=>r[0]===b.id);if(i>=0)stops[i]={rate:String(b.rate??b.q),hours:String(b.hours??"")};if(i>=0)marks[i]=reasons.includes(b.reason)?b.reason:b.reason==='Pozo deprimido'?'Deprimido':reasons[0]}
- $('count').value=old.mode==='Conteo físico'?old.obs:'';$('goal').value=old.goalSource==='Manual'?String(old.program).replace('.',','):'';$('projection').value=old.actual??'';$('cut').value=old.cut??'';$('note').value=old.note;$('find').value='';draw();refresh();$('result').textContent='Actualiza las causas y confirma para guardar una nueva revisión.'
+ $('count').value=old.mode==='Conteo físico'?old.obs:'';$('goal').value=old.goalSource==='Manual'?String(old.program).replace('.',','):autoGoal.display;$('projection').value=old.actual??'';$('cut').value=old.cut??'';$('note').value=old.note;$('find').value='';draw();refresh();$('result').textContent='Actualiza las causas y confirma para guardar una nueva revisión.'
 };
 function show(x){$('text').value=report(x);$('report').hidden=false}
 $('confirm').onclick=()=>{
