@@ -2,8 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f5;font:15px system-ui;color:#18344c}main{margin:auto;max-width:920px;padding:14px}header{background:#14354a;color:white;padding:22px;border-radius:18px}small{display:block;color:#506878;margin:4px 0;line-height:1.5}header small{color:#8ce3cf;letter-spacing:2px}h1,h2,p{margin:6px 0 10px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border-radius:15px;margin:12px 0;padding:15px}nav,.grid{display:flex;gap:9px;flex-wrap:wrap;align-items:end}label{font-size:13px;font-weight:600;flex:1;min-width:120px;display:block}input,button,select,textarea{border:1px solid #c5d4dc;border-radius:9px;padding:11px;font:16px system-ui;color:inherit;background:white;width:100%;margin-top:5px;min-width:0}button{width:auto;background:#00756a;color:white;font-weight:600;cursor:pointer;border:none}button.alt{background:#e1efef;color:#185356}input[type=checkbox]{width:21px;height:21px;accent-color:#b44328;vertical-align:middle;margin:0 9px 0 0}article{border-top:1px solid #dae5ea;padding:10px}article label{font-size:16px;padding:4px}article small{margin-left:34px}.marked{background:#fff2e9}aside{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}aside div{background:#e8f3f3;padding:9px;border-radius:9px;font-size:12px}strong{display:block;font-size:24px;color:#006558}.alert{background:#fff1d9;color:#894119;padding:10px;border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:bold}#list{max-height:45vh;overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;white-space:nowrap}#panel{overflow:auto}#result{color:#006558;font-weight:bold}button:disabled{opacity:.45}textarea{height:160px} @media(max-width:550px){aside{grid-template-columns:1fr 1fr}main{padding:8px}section{padding:12px}button{font-size:14px}}
 </style>
-<main><header><small>GAS · V8 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
-<section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Destino de descarga<select id=site></select></label><small>El total de cada SDD incluye sus pozos directos e intermedios. Los chequeos por separado se guardan aparte.</small></section>
+<main><header><small>GAS · V9 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
+<section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Destino de descarga<select id=site></select></label><div id=directBox hidden><label><input id=onlyDirect type=checkbox> Solo pozos directos</label></div></section>
 <section><h2 id=target></h2><p id=breakdown style="white-space:pre-line;line-height:1.6"></p><small id=partial></small>
 <div style="margin:14px 0;padding:13px;background:#eef7f6;border-radius:12px">
 <b>Ajustes monitoreo</b><p style="font-size:14px">Carga Proyecciones BD + Datalink después del programa. Cada carga reemplaza los ajustes del día de cierre y turno seleccionados para todos los destinos.</p>
@@ -101,7 +101,7 @@ const waiting=b=>[reasons[0],'Por verificar'].includes(b.reason);
 function read(k,d){try{return JSON.parse(localStorage.getItem('mina3'+k))||d}catch{return d}}
 function save(k,d){try{localStorage.setItem('mina3'+k,JSON.stringify(d))}catch{$('warning').textContent='No se pudo guardar localmente. Exporta el turno.';alert($('warning').textContent)}}
 const originalSession=()=>week.period+'|'+week.rev+'|'+$('day').value+'|'+$('turn').value;
-const scope=()=>$('site').value.split('|')[0]||'final';
+const scope=()=>$('onlyDirect').checked?'route':$('site').value.split('|')[0]||'final';
 const siteName=()=>$('site').value.split('|').slice(1).join('|');
 const session=()=>originalSession()+(scope()==='legacy'?'':'|sdd7-'+scope());
 function routeOf(r){
@@ -126,35 +126,26 @@ function start(){
  $('period').textContent=(week.kind||'Preprograma')+' · '+week.period;options('day',Object.keys(week.days));let today=new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Santiago'}).replaceAll('-','/');
  $('day').value=week.days[today]?today:(today.split('/').reverse().join('')<Object.keys(week.days)[0].split('/').reverse().join('')?Object.keys(week.days)[0]:Object.keys(week.days).at(-1));loadDay()
 }
+function shortName(name){
+ return ({'Canaleta ARPES':'TK ARPES','TK-E02':'TK E-02','TK Litio SW':'TK SW','TK Litio Oriente':'TK LO','TK-W-CX-1054':'TK 1054'})[name]||name.replace(/^TK-/,'TK ')
+}
 function loadDay(){
  const menu=$('site'),prev=menu.value,day=week.days[$('day').value],finals=groupDay(day,'final'),immediate=groupDay(day,'route'),legacy=$('legacy').checked;
  menu.replaceChildren();
  const sorted=obj=>Object.keys(obj).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
- function section(title){
- const group=document.createElement('optgroup');group.label=title;menu.append(group);return group
- }
- if(legacy){
- const g=section('Historial V6');
- for(const name of sorted(groupDay(day,'legacy')))g.append(new Option(name,'legacy|'+name))
- }else{
- const used=new Set();
- for(const name of sorted(finals)){
- const g=section(name),parts=routes(finals[name]),mixed=parts.some(p=>p.name!=='Directos');
- g.append(new Option(name+' · Total ('+finals[name].length+')','final|'+name));
- for(const p of parts){
- const direct=p.name==='Directos',dest=direct?name:p.name;
- if(used.has(dest)||direct&&!mixed&&!read(originalSession()+'|sdd7-route',[]).some(x=>x.site===name))continue;
- used.add(dest);
- g.append(new Option(dest+(direct?' · Solo directos':' → '+name)+' ('+immediate[dest].length+')','route|'+dest))
- }
- }
- }
+ const entries=legacy?sorted(groupDay(day,'legacy')).map(n=>[n,'legacy']):[...sorted(finals).map(n=>[n,'final']),...sorted(immediate).filter(n=>!finals[n]).map(n=>[n,'route'])];
+ entries.sort(([a],[b])=>shortName(a).localeCompare(shortName(b),'es',{numeric:true}));
+ for(const [name,type] of entries)menu.append(new Option(shortName(name),type+'|'+name));
  const keys=Array.from(menu.options,o=>o.value);
  menu.value=keys.includes(prev)?prev:keys.includes('final|TK Litio Oriente')?'final|TK Litio Oriente':keys[0];
  $('notice').textContent=day.length+' pozos · '+Object.keys(finals).length+' SDD finales · '+$('day').value;
  selectDestination()
 }
-function selectDestination(){
+function selectDestination(keep=false){
+ const dayRows=week.days[$('day').value],name=siteName();
+ const allow=$('site').value.startsWith('final|')&&dayRows.some(r=>routeOf(r)===name)&&dayRows.some(r=>r[1]===name&&routeOf(r)!==name);
+ $('directBox').hidden=!allow;
+ if(keep!==true||!allow)$('onlyDirect').checked=false;
  groups=groupDay(week.days[$('day').value],scope());
  $('panelMode').textContent=scope()==='final'?'SDD finales consolidados':scope()==='route'?'Destinos inmediatos · directos e intermedios por separado':'Historial V6';
  historyLog=read(session(),[]);choose();panel()
@@ -316,6 +307,6 @@ $('files').onchange=async function(){try{
  historyLog=pool.sort((a,b)=>a.time-b.time);save(session(),historyLog);$('resume').hidden=!historyLog.some(x=>x.site===siteName());panel();alert('Turno consolidado. Se muestra el chequeo más reciente de cada destino.')
 }catch{alert('Revisa que los archivos correspondan a este programa, fecha y turno.')}this.value=''};
 $('file').onchange=async function(){try{if(!this.files.length)return;let w=await weekly(await this.files[0].arrayBuffer());w.kind=/preprograma/i.test(this.files[0].name)?'Preprograma':'Programa';if(!Object.keys(marks).length&&!$('count').value&&!$('note').value||confirm('¿Descartar las marcas sin confirmar?')){week=w;save('week',w);start()}}catch(e){alert(e.message)}this.value=''};
-$('legacy').onchange=loadDay;$('site').onchange=selectDestination;$('day').onchange=$('turn').onchange=loadDay;$('find').oninput=draw;$('ok').onchange=()=>{let checked=$('ok').checked;refresh(false,checked)};for(let i of ['count','op','note','projection','cut'])$(i).oninput=()=>refresh();
+$('legacy').onchange=loadDay;$('site').onchange=()=>selectDestination();$('onlyDirect').onchange=()=>selectDestination(true);$('day').onchange=$('turn').onchange=loadDay;$('find').oninput=draw;$('ok').onchange=()=>{let checked=$('ok').checked;refresh(false,checked)};for(let i of ['count','op','note','projection','cut'])$(i).oninput=()=>refresh();
 week=read('week',base);start();
 </script></html>
