@@ -166,14 +166,19 @@ function calc(n,c,m){
  let obs=c===''?n-m:Number(c),missing=n-obs,unknown=missing-m;
  return {obs,missing,unknown,valid:Number.isInteger(obs)&&obs>=0&&obs<=n&&unknown>=0}
 }
+function rateText(v){
+ const n=num(v);
+ return Number.isFinite(n)?n.toLocaleString('es-CL',{useGrouping:false,minimumFractionDigits:1,maximumFractionDigits:1}):String(v)
+}
+$('checks').addEventListener('focusout',e=>{if(e.target.dataset.field==='rate')e.target.value=rateText(e.target.value)});
 function fields(i){
 const o=stops[i]||{};
-return '<div class="grid"><label>Caudal previo (m³/h)<input type=text inputmode=decimal data-field="rate" data-i="'+i+'" value="'+esc(o.rate??rows[i][3])+'"></label><label>Horas de detención (h)<input type=text inputmode=decimal data-field="hours" data-i="'+i+'" placeholder="Ej. 5 o 1,5" value="'+esc(o.hours??'')+'"></label></div><p id="vol'+i+'">'+line(item(i))+'</p>'
+return '<div class="grid"><label>Caudal previo (m³/h)<input type=text inputmode=decimal data-field="rate" data-i="'+i+'" value="'+esc(rateText(o.rate??rows[i][3]))+'"></label><label>Horas de detención (h)<input type=text inputmode=decimal data-field="hours" data-i="'+i+'" placeholder="Ej. 5 o 1,5" value="'+esc(o.hours??'')+'"></label></div><p id="vol'+i+'">'+line(item(i))+'</p>'
 }
 function num(v){let t=String(v).trim();return /^\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):NaN}
 function item(i){let o=stops[i]||{};return {id:rows[i][0],q:rows[i][3],reason:marks[i],rate:num(o.rate??rows[i][3]),hours:o.hours==null||o.hours.trim()===''?null:num(o.hours)}}
 function validStop(b){return (b.rate==null||Number.isFinite(b.rate)&&b.rate>0)&&(b.hours==null||Number.isFinite(b.hours)&&b.hours>=0&&b.hours<=24)}
-function line(b){let q=b.rate??b.q;return !validStop(b)?'Revisa el caudal y las horas (0 a 24).':fmt(q)+' m³/h'+(b.hours==null?' · Duración pendiente':' × '+fmt(b.hours)+' h = '+fmt(q*b.hours)+' m³')}
+function line(b){let q=b.rate??b.q;return !validStop(b)?'Revisa el caudal y las horas (0 a 24).':rateText(q)+' m³/h'+(b.hours==null?' · Duración pendiente':' × '+fmt(b.hours)+' h = '+fmt(q*b.hours)+' m³')}
 function loss(arr,unknown=0){let known=arr.filter(b=>validStop(b)&&b.hours!=null),pending=arr.length-known.length+unknown;return (known.length||!pending?fmt(known.reduce((n,b)=>n+(b.rate??b.q)*b.hours,0))+' m³':'Sin calcular')+(pending?' · '+pending+' sin calcular':'')}
 $('checks').oninput=e=>{let t=e.target,f=t.dataset.field,i=t.dataset.i;if(!f)return;(stops[i]??={})[f]=t.value;$('vol'+i).textContent=line(item(i));refresh()};
 function projection(){let t=String($('projection').value).trim();return t===''?null:num(t)}
