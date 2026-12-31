@@ -2,9 +2,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3f5;font:15px system-ui;color:#18344c}main{margin:auto;max-width:920px;padding:14px}header{background:#14354a;color:white;padding:22px;border-radius:18px}small{display:block;color:#506878;margin:4px 0;line-height:1.5}header small{color:#8ce3cf;letter-spacing:2px}h1,h2,p{margin:6px 0 10px}h1{font-size:25px}h2{font-size:19px}section,details{background:white;border-radius:15px;margin:12px 0;padding:15px}nav,.grid{display:flex;gap:9px;flex-wrap:wrap;align-items:end}label{font-size:13px;font-weight:600;flex:1;min-width:120px;display:block}input,button,select,textarea{border:1px solid #c5d4dc;border-radius:9px;padding:11px;font:16px system-ui;color:inherit;background:white;width:100%;margin-top:5px;min-width:0}button{width:auto;background:#00756a;color:white;font-weight:600;cursor:pointer;border:none}button.alt{background:#e1efef;color:#185356}input[type=checkbox]{width:21px;height:21px;accent-color:#b44328;vertical-align:middle;margin:0 9px 0 0}article{border-top:1px solid #dae5ea;padding:10px}article label{font-size:16px;padding:4px}article small{margin-left:34px}.marked{background:#fff2e9}aside{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}aside div{background:#e8f3f3;padding:9px;border-radius:9px;font-size:12px}strong{display:block;font-size:24px;color:#006558}.alert{background:#fff1d9;color:#894119;padding:10px;border-radius:8px;margin:8px 0}summary{cursor:pointer;font-weight:bold}#list{max-height:45vh;overflow:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd;white-space:nowrap}#panel{overflow:auto}#result{color:#006558;font-weight:bold}button:disabled{opacity:.45}textarea{height:160px} @media(max-width:550px){aside{grid-template-columns:1fr 1fr}main{padding:8px}section{padding:12px}button{font-size:14px}}
 </style>
-<main><header><small>GAS · V6 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
-<section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Destino de descarga<select id=site></select></label></section>
-<section><h2 id=target></h2><small id=partial></small>
+<main><header><small>GAS · V7 · BALANCE DE DESCARGA</small><h1>Chequeo de Descargas GAS</h1><span id=period></span><div style="margin-top:12px"><button onclick="document.getElementById('file').click()">Cargar programa Excel</button><input hidden type=file id=file accept=".xlsx"><small id="notice" style="letter-spacing:0" role="status"></small></div></header>
+<section><div class=grid><label>Fecha<select id=day></select></label><label>Turno<select id=turn><option>T-39</option><option>T-44</option></select></label><label>Operador<input id=op placeholder="Nombre"></label></div><label>Vista de descarga<select id=scope><option value="final">SDD final · directos e intermedios</option><option value="route">Por destino inmediato</option><option value="legacy">Historial V6 · agrupación original</option></select></label><small>Los registros de cada vista se guardan por separado. Para el balance completo usa SDD final.</small><label>Destino de descarga<select id=site></select></label></section>
+<section><h2 id=target></h2><p id=breakdown style="white-space:pre-line;line-height:1.6"></p><small id=partial></small>
 <div style="margin:14px 0;padding:13px;background:#eef7f6;border-radius:12px">
 <b>Ajustes monitoreo</b><p style="font-size:14px">Carga Proyecciones BD + Datalink después del programa. Cada carga reemplaza los ajustes del día de cierre y turno seleccionados para todos los destinos.</p>
 <button type=button onclick="document.getElementById('monitorFile').click()">Cargar ajustes</button> <input hidden type=file id=monitorFile accept=".xlsx">
@@ -16,7 +16,7 @@
 <div class=grid><label>Total programa (m³)<output style="display:block;font-size:21px;padding:10px 0" id=program></output></label><label>Hora del chequeo<input id=cut type=time></label><label>Acumulado real PI Vision (m³)<input inputmode=decimal id=projection placeholder="Ej. 4350,4"></label></div>
 <small>Acumulado desde las 18:30 anteriores, sin separador de miles. La fecha seleccionada corresponde al cierre. Las 18:30 indican el cierre del ciclo.</small><div id=balance></div><div id=due role=status style="padding:14px;border-radius:10px;font-weight:700"></div>
 <small>Solo se justifican pozos con causa identificada y horas registradas. El programa se distribuye uniformemente. El promedio usa las horas transcurridas.</small></section><aside id=stats></aside><div id=gap></div><small id=flow></small><p id=loss></p>
-<div id="checks"><h2>Horas de detención y pérdida en m³</h2><div id="selected"></div><h2>Marca solo los pozos sin descarga</h2><small>Si aún no conoces la causa, deja «Se revisará». El pozo quedará pendiente de chequeo en terreno.</small><input id=find placeholder="Buscar pozo o reconectador"><div id=list></div></div>
+<div id="checks"><h2>Horas de detención y pérdida en m³</h2><div id="selected"></div><h2>Marca solo los pozos sin descarga</h2><small>Si aún no conoces la causa, deja «Se revisará». El pozo quedará pendiente de chequeo en terreno.</small><label id=routeWrap>Filtrar pozos por ruta<select id=route></select></label><small id=routeHelp>El filtro solo cambia la lista. El conteo, las fallas marcadas y el balance abarcan todo el SDD final.</small><input id=find placeholder="Buscar pozo o reconectador"><div id=list></div></div>
 <label>Observación de terreno<input id=note placeholder="Opcional"></label>
 <p><label><input type=checkbox id=ok>Confirmo que revisé el destino y el resultado indicado.</label></p>
 <small>Sin conteo manual, confirmas que todos los pozos no marcados descargan. Usa el conteo solo si cada descarga corresponde a un pozo.</small>
@@ -100,7 +100,24 @@ let week=base,groups,rows,marks={},stops={},historyLog=[],reasons=['Pendiente de
 const waiting=b=>[reasons[0],'Por verificar'].includes(b.reason);
 function read(k,d){try{return JSON.parse(localStorage.getItem('mina3'+k))||d}catch{return d}}
 function save(k,d){try{localStorage.setItem('mina3'+k,JSON.stringify(d))}catch{$('warning').textContent='No se pudo guardar localmente. Exporta el turno.';alert($('warning').textContent)}}
-const session=()=>week.period+'|'+week.rev+'|'+$('day').value+'|'+$('turn').value;
+const originalSession=()=>week.period+'|'+week.rev+'|'+$('day').value+'|'+$('turn').value;
+const scope=()=>$('scope').value;
+const session=()=>originalSession()+(scope()==='legacy'?'':'|sdd7-'+scope());
+function routeOf(r){
+ if(key(r[1])==='PDAM'&&(key(r[0])==='KINT337'&&key(r[2])==='PDAM'||['TKWCX1054','TK1054'].includes(key(r[2]))))return 'TK-1054';
+ return r[2]
+}
+function groupDay(day,mode){
+ const result=Object.create(null);
+ for(const r of day){const site=mode==='final'?r[1]:mode==='route'?routeOf(r):r[2];(result[site]??=[]).push(r)}
+ return result
+}
+function via(r){return routeOf(r)===r[1]?'Directos':routeOf(r)}
+function routes(list){
+ const m=new Map();
+ for(const r of list){let name=via(r),v=m.get(name)||{name,n:0,vol:0};v.n++;v.vol+=r[6];m.set(name,v)}
+ return [...m.values()].sort((a,b)=>a.name==='Directos'?-1:b.name==='Directos'?1:a.name.localeCompare(b.name))
+}
 function options(id,arr){$(id).replaceChildren(...arr.map(v=>new Option(v,v)))}
 function start(){
  week.rev=JSON.stringify(week.days).split('').reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,0);
@@ -109,7 +126,7 @@ function start(){
  $('day').value=week.days[today]?today:(today.split('/').reverse().join('')<Object.keys(week.days)[0].split('/').reverse().join('')?Object.keys(week.days)[0]:Object.keys(week.days).at(-1));loadDay()
 }
 function loadDay(){
- let prev=$('site').value;groups={};for(let r of week.days[$('day').value]){(groups[r[2]]??=[]).push(r)}
+ let prev=$('site').value;groups=groupDay(week.days[$('day').value],scope());
  options('site',Object.keys(groups).sort());$('site').value=groups[prev]?prev:groups['TK Litio Oriente']?'TK Litio Oriente':Object.keys(groups)[0];$('notice').textContent=week.days[$('day').value].length+' pozos · '+Object.keys(groups).length+' destinos · '+$('day').value;
  historyLog=read(session(),[]);choose();panel()
 }
@@ -118,12 +135,12 @@ function matchMonitor(list,day,dayRows){
  const lookup=new Map(dayRows.map(r=>[key(r[0]),r])),latest=new Map(),excluded=[];
  for(const a of list){
  const id=key(a.id),r=lookup.get(id);
- if(a.date>day.split('/').reverse().join('-')||!r||key(r[2])!==key(a.site)){excluded.push(a.id);continue}
+ if(a.date>day.split('/').reverse().join('-')||!r||![r[2],r[1],routeOf(r)].some(v=>key(v)===key(a.site))){excluded.push(a.id);continue}
  if(!latest.has(id)||latest.get(id).date<=a.date)latest.set(id,{...a,id:r[0],site:r[2],q:r[3]})
  }
  return {items:[...latest.values()].filter(a=>Math.abs(a.op-a.q)>1e-6),excluded}
 }
-const currentMonitor=()=>monitoring?.items.filter(a=>a.site===$('site').value);
+const currentMonitor=()=>monitoring?.items.filter(a=>groups[$('site').value].some(r=>r[0]===a.id));
 function monitorLines(arr){
  if(!Array.isArray(arr)||!arr.length)return [];
  const delta=arr.reduce((n,a)=>n+a.op-a.q,0);
@@ -136,7 +153,7 @@ function drawMonitor(){
  $('monitorView').textContent=m?monitorLines(currentMonitor()).join('\n').replaceAll('*','')||'Sin ajustes para este destino.':''
 }
 function updateMonitor(m){
- monitoring=m;save('monitor'+session(),m);drawMonitor();$('report').hidden=true;$('result').textContent='Confirma el chequeo para generar el reporte actualizado.'
+ monitoring=m;save('monitor'+originalSession(),m);drawMonitor();$('report').hidden=true;$('result').textContent='Confirma el chequeo para generar el reporte actualizado.'
 }
 $('monitorFile').onchange=async function(){
  const f=this.files[0],k=session();if(!f)return;
@@ -150,8 +167,12 @@ $('monitorFile').onchange=async function(){
 };
 $('clearMonitor').onclick=()=>updateMonitor(null);
 function choose(){
- monitoring=read('monitor'+session(),null);drawMonitor();
+ monitoring=read('monitor'+originalSession(),null);drawMonitor();
  rows=groups[$('site').value];marks={};stops={};for(let i of ['count','find','note','projection','cut'])$(i).value='';
+ const parts=routes(rows),multi=scope()==='final'&&parts.some(p=>p.name!=='Directos');
+ $('routeWrap').hidden=$('routeHelp').hidden=!multi;
+ options('route',['Todas las rutas',...parts.map(p=>p.name)]);
+ $('breakdown').textContent=multi?parts.map(p=>p.name+' · '+p.n+' pozos · '+fmt(p.vol)+' m³').join('\n'):scope()==='route'?'SDD final · '+[...new Set(rows.map(r=>r[1]))].join(', '):'';
  $('target').textContent=$('site').value+' · '+rows.length+' programados';
  let n=rows.filter(r=>r[4]<24).length;$('partial').textContent='SDD '+rows[0][1]+' · Q ref. '+fmt(rows.reduce((a,r)=>a+r[3],0))+' m³/h · '+fmt(rows.reduce((a,r)=>a+r[5],0))+' t LCE/día (media semanal)'+(n?' · '+n+' con horas parciales. Verifica cuáles corresponden al horario.':'');
  const old=historyLog.findLast(x=>x.site===$('site').value);$('resume').hidden=!old;$('result').textContent=old?'Ya revisado por '+old.op+'. Nueva revisión en blanco.':'';
@@ -159,7 +180,7 @@ function choose(){
 }
 function label(r){let [net,type,src,tta]=E[key(r[0])]||['','Sin dato','','—'];return [net||'',type==='Red'?'Red':type==='Sin dato'?'Sin dato':'Con generador · '+type,tta==='—'?'':'TTA '+tta,/validar/i.test(src)?'Validar red o respaldo':''].filter(Boolean).join(' · ')}
 function draw(){
- let cards=[];$('list').innerHTML=rows.map((r,i)=>{let a=marks[i],t=label(r);if(!a&&!key(r[0]+t).includes(key($('find').value)))return '';
+ let cards=[];$('list').innerHTML=rows.map((r,i)=>{let a=marks[i],t=(scope()==='legacy'?'':via(r)==='Directos'?'Directo a '+r[1]+' · ':routeOf(r)+' → '+r[1]+' · ')+label(r);if(!a&&scope()==='final'&&$('route').selectedIndex>0&&via(r)!==$('route').value)return '';if(!a&&!key(r[0]+t).includes(key($('find').value)))return '';
  let card='<article id="card'+i+'" class="'+(a?'marked':'')+'"><label><input type=checkbox data-i="'+i+'" '+(a?'checked':'')+'>'+esc(r[0])+' · '+fmt(r[3])+' m³/h</label><small>'+esc(t)+' · '+fmt(r[5])+' t LCE/d'+(r[4]<24?' · '+fmt(r[4])+' h/día':'')+'</small>'+(a?'<select aria-label="Motivo" data-i="'+i+'">'+reasons.map(v=>'<option '+(v===a?'selected':'')+'>'+(v===reasons[0]?'Se revisará · Pendiente de chequeo':v)+'</option>').join('')+'</select>'+fields(i):'')+'</article>';if(a){cards.push(card);return ''}return card}).join('')||'No hay más coincidencias';$('selected').innerHTML=cards.join('')||'<p class="alert">Marca un pozo abajo. Aquí podrás ingresar el caudal previo y las horas de detención.</p>'
 }
 function calc(n,c,m){
@@ -232,7 +253,7 @@ function refresh(clear=true,checked=false){
  $('flow').textContent='¹ Estimación hasta confirmar. Q de referencia de los marcados: '+fmt(ids.reduce((s,i)=>s+rows[i][3],0))+' m³/h. '+ids.map(i=>rows[i][0]).join(', ')
 }
 $('checks').onchange=e=>{let t=e.target,i=t.dataset.i;if(t.dataset.field)return;if(t.type==='checkbox'){if(t.checked)marks[i]=reasons[0];else {delete marks[i];delete stops[i]}draw();if(t.checked)requestAnimationFrame(()=>$(`card${i}`)?.scrollIntoView({block:"center"}))}else marks[i]=t.value;refresh()};
-function report(x){return ['*Chequeo de descarga · '+x.site+'*',x.day+' · '+x.turn+' · '+x.op,...summaryLines(x,true),'Registro: '+new Date(x.time).toLocaleString('es-CL',{timeZone:'America/Santiago'}),x.mode==='Chequeo individual'?'':x.mode,'Programados: '+x.n,'Descargando: '+x.obs,'Pendientes de chequeo: '+x.bad.filter(waiting).length,'Sin descarga: '+(x.n-x.obs),'Sin identificar: '+(x.n-x.obs-x.bad.length),'Q de programa de los pozos identificados: '+fmt(x.bad.reduce((s,b)=>s+b.q,0))+' m³/h','Volumen estimado sin descarga: '+loss(x.bad,x.n-x.obs-x.bad.length),...['*Pozos con falla*','*Pendientes de chequeo*'].flatMap((title,i)=>{let list=x.bad.filter(b=>Number(waiting(b))===i);return list.length?[title+' ('+list.length+')',...list.map(b=>'• '+b.id+' · '+(i?reasons[0]:b.reason)+' · '+line(b))]:[]}),...monitorLines(x.adjustments),x.note].filter(Boolean).join('\n')}
+function report(x){return ['*Chequeo de descarga · '+x.site+'*',x.day+' · '+x.turn+' · '+x.op,...summaryLines(x,true),x.scope==='route'?'Destino inmediato':Array.isArray(x.routes)&&x.routes.some(p=>p.name!=='Directos')?'*SDD final* · '+x.routes.map(p=>p.name+' ('+p.n+')').join(' · '):'','Registro: '+new Date(x.time).toLocaleString('es-CL',{timeZone:'America/Santiago'}),x.mode==='Chequeo individual'?'':x.mode,'Programados: '+x.n,'Descargando: '+x.obs,'Pendientes de chequeo: '+x.bad.filter(waiting).length,'Sin descarga: '+(x.n-x.obs),'Sin identificar: '+(x.n-x.obs-x.bad.length),'Q de programa de los pozos identificados: '+fmt(x.bad.reduce((s,b)=>s+b.q,0))+' m³/h','Volumen estimado sin descarga: '+loss(x.bad,x.n-x.obs-x.bad.length),...['*Pozos con falla*','*Pendientes de chequeo*'].flatMap((title,i)=>{let list=x.bad.filter(b=>Number(waiting(b))===i);return list.length?[title+' ('+list.length+')',...list.map(b=>'• '+b.id+' · '+(i?reasons[0]:b.reason)+' · '+line(b))]:[]}),...monitorLines(x.adjustments),x.note].filter(Boolean).join('\n')}
 $('resume').onclick=()=>{
  const old=historyLog.findLast(x=>x.site===$('site').value);if(!old||!confirm('¿Recuperar el último chequeo de este destino y reemplazar las marcas sin guardar?'))return;
  marks={};stops={};for(let b of old.bad){let i=rows.findIndex(r=>r[0]===b.id);if(i>=0)stops[i]={rate:String(b.rate??b.q),hours:String(b.hours??"")};if(i>=0)marks[i]=reasons.includes(b.reason)?b.reason:b.reason==='Pozo deprimido'?'Deprimido':reasons[0]}
@@ -242,7 +263,7 @@ function show(x){$('text').value=report(x);$('report').hidden=false}
 $('confirm').onclick=()=>{
  const op=$('op').value.trim(),ids=Object.keys(marks),c=$('count').value,a=calc(rows.length,c,ids.length);
  if(!op||!$('ok').checked||!a.valid)return alert('Indica el operador y confirma la revisión del destino.');
- let x={adjustments:currentMonitor(),actual:projection(),cut:$('cut').value,program:program(),site:$('site').value,op,day:$('day').value,turn:$('turn').value,time:Date.now(),n:rows.length,obs:a.obs,mode:c===''?'Chequeo individual':'Conteo físico',bad:ids.map(item),note:$('note').value};
+ let x={scope:scope(),routes:scope()==='final'?routes(rows):[],adjustments:currentMonitor(),actual:projection(),cut:$('cut').value,program:program(),site:$('site').value,op,day:$('day').value,turn:$('turn').value,time:Date.now(),n:rows.length,obs:a.obs,mode:c===''?'Chequeo individual':'Conteo físico',bad:ids.map(item),note:$('note').value};
  $('resume').hidden=false;historyLog.push(x);save(session(),historyLog);show(x);panel();$('result').textContent='Chequeo registrado · '+x.site;$('ok').checked=false
 };
 function panel(){
@@ -262,11 +283,11 @@ $('import').onclick=()=>$('files').click();
 $('files').onchange=async function(){try{
  let pool=[...historyLog];
  for(let f of this.files){let d=JSON.parse(await f.text());if(d.session!==session())throw Error();
- for(let x of d.historyLog){let g=groups[x.site];if(!g||(x.adjustments!=null&&(!Array.isArray(x.adjustments)||!x.adjustments.every(a=>a.site===x.site&&g.some(r=>r[0]===a.id)&&[a.q,a.op].every(n=>Number.isFinite(n)&&n>=0))))||("actual" in x&&(!elapsed(x.cut)||!Number.isFinite(x.program)||x.actual!=null&&(!Number.isFinite(x.actual)||x.actual<0)||x.bad.some(b=>b.hours>elapsed(x.cut)+1e-8)||x.projection!=null))||(x.projection!=null&&(!Number.isFinite(x.projection)||x.projection<0||!Number.isFinite(x.program)))||x.day!==$('day').value||x.turn!==$('turn').value||x.n!==g.length||!Number.isInteger(x.obs)||!Number.isFinite(x.time)||!calc(g.length,x.obs,x.bad.length).valid||new Set(x.bad.map(b=>b.id)).size!==x.bad.length||!x.bad.every(b=>validStop(b)&&g.some(r=>r[0]===b.id&&r[3]===b.q)&&(reasons.includes(b.reason)||['Por verificar','Pozo deprimido','Falla electromecánica','En intervención','Otro'].includes(b.reason))))throw Error();
+ for(let x of d.historyLog){let g=groups[x.site];if(!g||(x.adjustments!=null&&(!Array.isArray(x.adjustments)||!x.adjustments.every(a=>g.some(r=>r[0]===a.id)&&[a.q,a.op].every(n=>Number.isFinite(n)&&n>=0))))||("actual" in x&&(!elapsed(x.cut)||!Number.isFinite(x.program)||x.actual!=null&&(!Number.isFinite(x.actual)||x.actual<0)||x.bad.some(b=>b.hours>elapsed(x.cut)+1e-8)||x.projection!=null))||(x.projection!=null&&(!Number.isFinite(x.projection)||x.projection<0||!Number.isFinite(x.program)))||x.day!==$('day').value||x.turn!==$('turn').value||x.n!==g.length||!Number.isInteger(x.obs)||!Number.isFinite(x.time)||!calc(g.length,x.obs,x.bad.length).valid||new Set(x.bad.map(b=>b.id)).size!==x.bad.length||!x.bad.every(b=>validStop(b)&&g.some(r=>r[0]===b.id&&r[3]===b.q)&&(reasons.includes(b.reason)||['Por verificar','Pozo deprimido','Falla electromecánica','En intervención','Otro'].includes(b.reason))))throw Error();
  if(!pool.some(v=>v.site===x.site&&v.time===x.time&&v.op===x.op))pool.push(x)}}
  historyLog=pool.sort((a,b)=>a.time-b.time);save(session(),historyLog);$('resume').hidden=!historyLog.some(x=>x.site===$('site').value);panel();alert('Turno consolidado. Se muestra el chequeo más reciente de cada destino.')
 }catch{alert('Revisa que los archivos correspondan a este programa, fecha y turno.')}this.value=''};
 $('file').onchange=async function(){try{if(!this.files.length)return;let w=await weekly(await this.files[0].arrayBuffer());w.kind=/preprograma/i.test(this.files[0].name)?'Preprograma':'Programa';if(!Object.keys(marks).length&&!$('count').value&&!$('note').value||confirm('¿Descartar las marcas sin confirmar?')){week=w;save('week',w);start()}}catch(e){alert(e.message)}this.value=''};
-$('site').onchange=choose;$('day').onchange=$('turn').onchange=loadDay;$('find').oninput=draw;$('ok').onchange=()=>{let checked=$('ok').checked;refresh(false,checked)};for(let i of ['count','op','note','projection','cut'])$(i).oninput=()=>refresh();
+$('scope').onchange=loadDay;$('route').onchange=draw;$('site').onchange=choose;$('day').onchange=$('turn').onchange=loadDay;$('find').oninput=draw;$('ok').onchange=()=>{let checked=$('ok').checked;refresh(false,checked)};for(let i of ['count','op','note','projection','cut'])$(i).oninput=()=>refresh();
 week=read('week',base);start();
 </script></html>
